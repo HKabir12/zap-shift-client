@@ -33,7 +33,7 @@ const PendingRiders = () => {
 
         try {
             await axiosSecure.patch(`/riders/${id}/status`, {
-                status: action === "approve" ? "approved" : "rejected",
+                status: action === "approve" ? "active" : "rejected",
             });
 
             refetch();
