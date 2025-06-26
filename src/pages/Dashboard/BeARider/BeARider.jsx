@@ -1,163 +1,179 @@
-import React from 'react';
 import { useForm } from "react-hook-form";
 import Swal from "sweetalert2";
-import { useEffect, useState } from "react";
 
-const districts = [
-  "Dhaka", "Chattogram", "Khulna", "Rajshahi", "Sylhet", "Barishal", "Rangpur", "Mymensingh",
-  // Add all 64 districts here
+import { useEffect, useState } from "react";
+import useAuth from "../../../hooks/useAuth";
+
+// Example service center data (use your full data in real app)
+const serviceCenters = [
+  { region: "Dhaka", district: "Dhaka" },
+  { region: "Dhaka", district: "Gazipur" },
+  { region: "Chattogram", district: "Cox's Bazar" },
+  { region: "Chattogram", district: "Comilla" },
+  { region: "Rajshahi", district: "Bogra" },
+  // ... include all your 64 district mappings
 ];
 
 const BeARider = () => {
-    const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm();
-    const [filteredDistricts, setFilteredDistricts] = useState(districts);
-    const [searchText, setSearchText] = useState("");
+  const { user } = useAuth();
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm();
 
-    const districtInput = watch("district");
+  const [selectedRegion, setSelectedRegion] = useState("");
+  const regions = [...new Set(serviceCenters.map((s) => s.region))];
+  const districts = serviceCenters
+    .filter((s) => s.region === selectedRegion)
+    .map((s) => s.district);
 
-    useEffect(() => {
-        const filtered = districts.filter((d) =>
-            d.toLowerCase().includes(searchText.toLowerCase())
-        );
-        setFilteredDistricts(filtered);
-    }, [searchText]);
-
-    const onSubmit = async (data) => {
-        const formData = {
-            ...data,
-            status: "pending",
-            created_at: new Date().toISOString(),
-        };
-
-        console.log("Rider Application:", formData);
-
-        Swal.fire({
-            icon: "success",
-            title: "Application Submitted!",
-            text: "Your application is pending approval.",
-        });
-
-        // Send formData to your server or database here
+  const onSubmit = async (data) => {
+    const formData = {
+      ...data,
+      name: user?.displayName || "",
+      email: user?.email || "",
+      status: "pending",
+      created_at: new Date().toISOString(),
     };
 
-    return (
-        <div className="max-w-2xl mx-auto p-6 bg-base-100 rounded-xl shadow">
-            <h2 className="text-2xl font-bold mb-2">Become a Rider</h2>
-            <p className="text-gray-500 mb-6">Fill out the form to apply as a delivery rider.</p>
+    console.log("Rider Application:", formData);
 
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-1 gap-4">
-                    {/* Name */}
-                    <input
-                        type="text"
-                        placeholder="Full Name"
-                        className="input input-bordered w-full"
-                        {...register("name", { required: true })}
-                    />
-                    {errors.name && <span className="text-red-500 text-sm">Name is required</span>}
+    Swal.fire({
+      icon: "success",
+      title: "Application Submitted!",
+      text: "Your application is pending approval.",
+    });
 
-                    {/* Email */}
-                    <input
-                        type="email"
-                        placeholder="Email Address"
-                        className="input input-bordered w-full"
-                        {...register("email", { required: true })}
-                    />
-                    {errors.email && <span className="text-red-500 text-sm">Email is required</span>}
+    // Send to your backend here
+    reset();
+  };
 
-                    {/* Phone */}
-                    <input
-                        type="tel"
-                        placeholder="Phone Number"
-                        className="input input-bordered w-full"
-                        {...register("phone", { required: true })}
-                    />
-                    {errors.phone && <span className="text-red-500 text-sm">Phone number is required</span>}
+  return (
+    <div className="max-w-2xl mx-auto p-6 bg-base-100 rounded-xl shadow">
+      <h2 className="text-2xl font-bold mb-2">Become a Rider</h2>
+      <p className="text-gray-500 mb-6">Fill out the form to apply as a delivery rider.</p>
 
-                    {/* NID */}
-                    <input
-                        type="text"
-                        placeholder="National ID Number"
-                        className="input input-bordered w-full"
-                        {...register("nid", { required: true })}
-                    />
-                    {errors.nid && <span className="text-red-500 text-sm">NID is required</span>}
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <div className="grid grid-cols-1 gap-4">
+          {/* Name (read-only) */}
+          <input
+            type="text"
+            value={user?.displayName || ""}
+            readOnly
+            className="input input-bordered text-black w-full bg-gray-100"
+          />
 
-                    {/* Driving License */}
-                    <input
-                        type="text"
-                        placeholder="Driving License Number"
-                        className="input input-bordered w-full"
-                        {...register("driving_license", { required: true })}
-                    />
-                    {errors.driving_license && (
-                        <span className="text-red-500 text-sm">Driving license number is required</span>
-                    )}
+          {/* Email (read-only) */}
+          <input
+            type="email"
+            value={user?.email || ""}
+            readOnly
+            className="input input-bordered text-black w-full bg-gray-100"
+          />
 
-                    {/* District search input */}
-                    <input
-                        type="text"
-                        placeholder="Search district"
-                        className="input input-bordered w-full"
-                        onChange={(e) => setSearchText(e.target.value)}
-                        value={searchText}
-                    />
+          {/* Age */}
+          <input
+            type="number"
+            placeholder="Your Age"
+            className="input input-bordered w-full"
+            {...register("age", { required: true, min: 18 })}
+          />
+          {errors.age && (
+            <span className="text-red-500 text-sm">You must be 18 or older</span>
+          )}
 
-                    {/* District select */}
-                    <select
-                        className="select select-bordered w-full"
-                        {...register("district", { required: true })}
-                        onChange={(e) => {
-                            setValue("district", e.target.value);
-                            setSearchText(e.target.value);
-                        }}
-                        value={districtInput}
-                    >
-                        <option value="">Select District</option>
-                        {filteredDistricts.map((district, idx) => (
-                            <option key={idx} value={district}>
-                                {district}
-                            </option>
-                        ))}
-                    </select>
-                    {errors.district && <span className="text-red-500 text-sm">District is required</span>}
+          {/* Phone */}
+          <input
+            type="tel"
+            placeholder="Phone Number"
+            className="input input-bordered w-full"
+            {...register("phone", { required: true })}
+          />
+          {errors.phone && (
+            <span className="text-red-500 text-sm">Phone number is required</span>
+          )}
 
-                    {/* Bike Model */}
-                    <input
-                        type="text"
-                        placeholder="Bike Model (e.g., Honda CB 150R)"
-                        className="input input-bordered w-full"
-                        {...register("bike_model", { required: true })}
-                    />
-                    {errors.bike_model && (
-                        <span className="text-red-500 text-sm">Bike model is required</span>
-                    )}
+          {/* National ID */}
+          <input
+            type="text"
+            placeholder="National ID Card Number"
+            className="input input-bordered w-full"
+            {...register("nid", { required: true })}
+          />
+          {errors.nid && (
+            <span className="text-red-500 text-sm">NID is required</span>
+          )}
 
-                    {/* Bike Reg No */}
-                    <input
-                        type="text"
-                        placeholder="Bike Registration Number"
-                        className="input input-bordered w-full"
-                        {...register("bike_registration", { required: true })}
-                    />
-                    {errors.bike_registration && (
-                        <span className="text-red-500 text-sm">Registration number is required</span>
-                    )}
+          {/* Region */}
+          <select
+            className="select select-bordered w-full"
+            {...register("region", { required: true })}
+            onChange={(e) => setSelectedRegion(e.target.value)}
+          >
+            <option value="">Select Region</option>
+            {regions.map((region, idx) => (
+              <option key={idx} value={region}>
+                {region}
+              </option>
+            ))}
+          </select>
+          {errors.region && <span className="text-red-500 text-sm">Region is required</span>}
 
-                    {/* Extra Info */}
-                    <textarea
-                        placeholder="Any additional information (optional)"
-                        className="textarea textarea-bordered w-full"
-                        {...register("note")}
-                    ></textarea>
-                </div>
+          {/* District */}
+          <select
+            className="select select-bordered w-full"
+            {...register("district", { required: true })}
+            disabled={!selectedRegion}
+          >
+            <option value="">Select District</option>
+            {districts.map((district, idx) => (
+              <option key={idx} value={district}>
+                {district}
+              </option>
+            ))}
+          </select>
+          {errors.district && <span className="text-red-500 text-sm">District is required</span>}
 
-                <button type="submit" className="btn btn-primary text-black w-full mt-4">
-                    Submit Application
-                </button>
-            </form>
+          {/* Bike Brand */}
+          <input
+            type="text"
+            placeholder="Bike Brand (e.g., Yamaha FZ)"
+            className="input input-bordered w-full"
+            {...register("bike_brand", { required: true })}
+          />
+          {errors.bike_brand && (
+            <span className="text-red-500 text-sm">Bike brand is required</span>
+          )}
+
+          {/* Bike Registration */}
+          <input
+            type="text"
+            placeholder="Bike Registration Number"
+            className="input input-bordered w-full"
+            {...register("bike_registration", { required: true })}
+          />
+          {errors.bike_registration && (
+            <span className="text-red-500 text-sm">Registration number is required</span>
+          )}
+
+          {/* Additional Info (optional) */}
+          <textarea
+            placeholder="Additional information (optional)"
+            className="textarea textarea-bordered w-full"
+            {...register("note")}
+          ></textarea>
         </div>
-    );
+
+        <button type="submit" className="btn btn-primary text-black w-full mt-4">
+          Submit Rider Application
+        </button>
+      </form>
+    </div>
+  );
 };
 
 export default BeARider;
