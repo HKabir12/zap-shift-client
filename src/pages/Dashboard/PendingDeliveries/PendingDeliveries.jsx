@@ -3,10 +3,12 @@ import useAxiosSecure from '../../../hooks/useAxiosSecure';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../../hooks/useAuth';
 import Swal from 'sweetalert2';
+import useTrackingLogger from '../../../hooks/useTrackingLogger';
 
 const PendingDeliveries = () => {
     const axiosSecure = useAxiosSecure();
     const queryClient = useQueryClient();
+    const { logTracking } = useTrackingLogger();
     const { user } = useAuth();
 
     // Load parcels assigned to the current rider
@@ -21,8 +23,8 @@ const PendingDeliveries = () => {
 
     // Mutation for updating parcel status
     const { mutateAsync: updateStatus } = useMutation({
-        mutationFn: async ({ parcelId, status }) => {
-            const res = await axiosSecure.patch(`/parcels/${parcelId}/status`, {
+        mutationFn: async ({ parcel, status }) => {
+            const res = await axiosSecure.patch(`/parcels/${parcel._id}/status`, {
                 status,
             });
             return res.data;
@@ -32,7 +34,7 @@ const PendingDeliveries = () => {
         },
     });
 
-    const handleStatusUpdate = (parcelId, newStatus) => {
+    const handleStatusUpdate = (parcel, newStatus) => {
         Swal.fire({
             title: "Are you sure?",
             text: `Mark parcel as ${newStatus.replace("_", " ")}?`,
@@ -41,9 +43,22 @@ const PendingDeliveries = () => {
             confirmButtonText: "Yes, update",
         }).then((result) => {
             if (result.isConfirmed) {
-                updateStatus({ parcelId, status: newStatus })
-                    .then(() => {
+                updateStatus({ parcel, status: newStatus })
+                    .then( async() => {
                         Swal.fire("Updated!", "Parcel status updated.", "success");
+
+                        // log tracking
+                        let trackDetails = `Picked up by ${user.displayName}`
+                        if (newStatus === 'delivered') {
+                            trackDetails = `Delivered by ${user.displayName}`
+                        }
+                        await logTracking({
+                                tracking_id: parcel.tracking_id,
+                                status: newStatus,
+                                details: trackDetails,
+                                updated_by: user.email,
+                            });
+
                     })
                     .catch(() => {
                         Swal.fire("Error!", "Failed to update status.", "error");
@@ -89,7 +104,7 @@ const PendingDeliveries = () => {
                                             <button
                                                 className="btn btn-sm btn-primary text-black"
                                                 onClick={() =>
-                                                    handleStatusUpdate(parcel._id, "in_transit")
+                                                    handleStatusUpdate(parcel, "in_transit")
                                                 }
                                             >
                                                 Mark Picked Up
@@ -99,7 +114,7 @@ const PendingDeliveries = () => {
                                             <button
                                                 className="btn btn-sm btn-success text-black"
                                                 onClick={() =>
-                                                    handleStatusUpdate(parcel._id, "delivered")
+                                                    handleStatusUpdate(parcel, "delivered")
                                                 }
                                             >
                                                 Mark Delivered
